@@ -11,7 +11,7 @@ def note(title, lines):
 
 # 1) リーダーボード一覧
 boards = (api_get("/leaderboards", token) or {}).get("items") or []
-note("leaderboards", [f"{b.get('id')} | {b.get('name')}" for b in boards] or ["(なし)"])
+pass  # note("leaderboards", [f"{b.get('id')} | {b.get('name')}" for b in boards] or ["(なし)"])
 hits = [b for b in boards if any(k in str(b.get("name", "")).lower() for k in ("crown", "duel", "king", "series", "grand"))]
 unnamed = sorted([b for b in boards if not b.get("name")], key=lambda b: -int(b.get("id") or 0))
 blines = []
@@ -54,6 +54,20 @@ for f in sorted(Path("data").glob("*/recent.json")):
         if "duel" in str(b.get("type", "")).lower() and b.get("type") != "riverRaceDuel":
             seen.append(b)
 if seen:
+    import collections
+    st = collections.Counter()
+    gr = []
+    for x in seen:
+        m = (x.get("team") or [{}])[0]
+        st[(x.get("leagueNumber"), x.get("eventTag"), x.get("gameMode", {}).get("name"))] += 1
+        if m.get("globalRank") is not None:
+            gr.append((m.get("name"), m.get("globalRank"), m.get("startingTrophies"), x.get("battleTime")))
+    trend = {}
+    for x in sorted(seen, key=lambda x: x.get("battleTime", "")):
+        m = (x.get("team") or [{}])[0]
+        trend.setdefault(m.get("name"), []).append(f"{x.get('battleTime','')[4:8]}:L{x.get('leagueNumber')}:{m.get('startingTrophies')}:{m.get('crowns')}-{(x.get('opponent') or [{}])[0].get('crowns')}")
+    note("duel stats", [f"{k} = {v}" for k, v in st.most_common(12)] + [f"globalRankあり {len(gr)}件 " + json.dumps(gr[:5], ensure_ascii=False)])
+    note("duel trend", [f"{n}: " + " ".join(v[-12:]) for n, v in list(trend.items())[:8]])
     b = seen[0]
     top = {k: v for k, v in b.items() if k not in ("team", "opponent")}
     me = {k: (v if k not in ("cards", "supportCards") else f"[{len(v)}]") for k, v in (b.get("team") or [{}])[0].items()}
