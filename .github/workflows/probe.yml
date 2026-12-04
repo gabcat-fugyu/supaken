@@ -1,0 +1,20 @@
+name: クラウンシリーズ診断(一時的)
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: 調べるタグ(空白区切り)
+        default: "2U9VGU209"
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 診断
+        env:
+          CR_API_TOKEN: ${{ secrets.CR_API_TOKEN }}
+        run: python crprobe.py ${{ inputs.tags }}

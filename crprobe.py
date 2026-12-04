@@ -1,0 +1,46 @@
+"""【一時的な診断】クラウンシリーズの順位がAPIで取れるか調べる。手動実行のみ。"""
+import json, os, sys
+from collect import api_get
+
+token = os.environ["CR_API_TOKEN"]
+tags = [t.strip().lstrip("#").upper() for t in sys.argv[1:] if t.strip()]
+out = []
+def note(title, lines):
+    msg = "%0A".join(s.replace("%", "%25").replace("\r", "").replace("\n", " ") for s in lines)
+    print(f"::notice title={title}::{msg}")
+
+# 1) リーダーボード一覧
+boards = (api_get("/leaderboards", token) or {}).get("items") or []
+note("leaderboards", [f"{b.get('id')} | {b.get('name')}" for b in boards] or ["(なし)"])
+hits = [b for b in boards if any(k in str(b.get("name", "")).lower() for k in ("crown", "duel", "king", "series", "grand"))]
+for b in (hits or boards[-3:])[:4]:
+    d = api_get(f"/leaderboards/{b.get('id')}?limit=3", token) or {}
+    meta = {k: v for k, v in d.items() if k != "items"}
+    lines = [f"meta {json.dumps(meta, ensure_ascii=False)[:300]}"]
+    lines += [json.dumps(e, ensure_ascii=False)[:300] for e in (d.get("items") or [])[:3]]
+    note(f"board {b.get('id')} {b.get('name')}", lines)
+
+# 2) プレイヤー情報とバトルログ
+jp = (api_get("/locations/57000122/pathoflegend/players?limit=1", token) or {}).get("items") or []
+if jp:
+    tags.append(str(jp[0].get("tag", "")).lstrip("#"))
+for tag in tags[:3]:
+    p = api_get(f"/players/%23{tag}", token) or {}
+    lines = ["keys: " + ", ".join(sorted(p.keys()))]
+    prog = p.get("progress") or {}
+    lines += [f"progress {k} = {json.dumps(v, ensure_ascii=False)[:250]}" for k, v in prog.items()]
+    for k, v in p.items():
+        if any(s in k.lower() for s in ("crown", "duel", "compet", "series", "seasonresult")):
+            lines.append(f"{k} = {json.dumps(v, ensure_ascii=False)[:250]}")
+    bl = api_get(f"/players/%23{tag}/battlelog", token) or []
+    types = {}
+    for b in bl:
+        types[b.get("type")] = types.get(b.get("type"), 0) + 1
+    lines.append("battle types: " + json.dumps(types, ensure_ascii=False))
+    duel = [b for b in bl if "duel" in str(b.get("type", "")).lower() or "compet" in str(b.get("type", "")).lower()]
+    for b in duel[:2]:
+        top = {k: v for k, v in b.items() if k not in ("team", "opponent")}
+        me = {k: v for k, v in (b.get("team") or [{}])[0].items() if k not in ("cards", "rounds", "supportCards")}
+        lines.append("duel top: " + json.dumps(top, ensure_ascii=False)[:400])
+        lines.append("duel me: " + json.dumps(me, ensure_ascii=False)[:400])
+    note(f"player {tag}", lines)
