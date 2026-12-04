@@ -14,12 +14,11 @@ boards = (api_get("/leaderboards", token) or {}).get("items") or []
 note("leaderboards", [f"{b.get('id')} | {b.get('name')}" for b in boards] or ["(なし)"])
 hits = [b for b in boards if any(k in str(b.get("name", "")).lower() for k in ("crown", "duel", "king", "series", "grand"))]
 unnamed = sorted([b for b in boards if not b.get("name")], key=lambda b: -int(b.get("id") or 0))
-for b in (hits + unnamed)[:8]:
-    d = api_get(f"/leaderboards/{b.get('id')}?limit=3", token) or {}
-    meta = {k: v for k, v in d.items() if k != "items"}
-    lines = [f"meta {json.dumps(meta, ensure_ascii=False)[:300]}"]
-    lines += [json.dumps(e, ensure_ascii=False)[:300] for e in (d.get("items") or [])[:3]]
-    note(f"board {b.get('id')} {b.get('name')}", lines)
+blines = []
+for b in (hits + unnamed)[:12]:
+    d = api_get(f"/leaderboards/{b.get('id')}?limit=2", token) or {}
+    blines.append(f"{b.get('id')}: 件数{len(d.get('items') or [])} " + " / ".join(json.dumps(e, ensure_ascii=False)[:200] for e in (d.get("items") or [])[:2]))
+note("boards", blines)
 
 # 2) プレイヤー情報とバトルログ
 jp = (api_get("/locations/57000122/pathoflegend/players?limit=1", token) or {}).get("items") or []
