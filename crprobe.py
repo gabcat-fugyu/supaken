@@ -45,3 +45,22 @@ for tag in tags[:3]:
         lines.append("duel top: " + json.dumps(top, ensure_ascii=False)[:400])
         lines.append("duel me: " + json.dumps(me, ensure_ascii=False)[:400])
     note(f"player {tag}", lines)
+
+# 3) R2に保存済みの対戦から competitiveDuel の中身を見る
+from pathlib import Path
+from collect import unpack_recent, load_json
+seen = []
+for f in sorted(Path("data").glob("*/recent.json")):
+    for b in unpack_recent(load_json(f, [])):
+        if "duel" in str(b.get("type", "")).lower() and b.get("type") != "riverRaceDuel":
+            seen.append(b)
+if seen:
+    b = seen[0]
+    top = {k: v for k, v in b.items() if k not in ("team", "opponent")}
+    me = {k: (v if k not in ("cards", "supportCards") else f"[{len(v)}]") for k, v in (b.get("team") or [{}])[0].items()}
+    rounds = me.pop("rounds", None)
+    note("saved duel", [f"件数 {len(seen)}", "top: " + json.dumps(top, ensure_ascii=False)[:500],
+                        "me: " + json.dumps(me, ensure_ascii=False)[:500],
+                        "rounds: " + json.dumps(rounds, ensure_ascii=False)[:300]])
+else:
+    note("saved duel", ["保存済みのデュエルなし"])
