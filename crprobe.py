@@ -13,7 +13,8 @@ def note(title, lines):
 boards = (api_get("/leaderboards", token) or {}).get("items") or []
 note("leaderboards", [f"{b.get('id')} | {b.get('name')}" for b in boards] or ["(なし)"])
 hits = [b for b in boards if any(k in str(b.get("name", "")).lower() for k in ("crown", "duel", "king", "series", "grand"))]
-for b in (hits or boards[-3:])[:4]:
+unnamed = sorted([b for b in boards if not b.get("name")], key=lambda b: -int(b.get("id") or 0))
+for b in (hits + unnamed)[:8]:
     d = api_get(f"/leaderboards/{b.get('id')}?limit=3", token) or {}
     meta = {k: v for k, v in d.items() if k != "items"}
     lines = [f"meta {json.dumps(meta, ensure_ascii=False)[:300]}"]
