@@ -367,6 +367,40 @@ def looks_stale(pol: dict, player: dict, pending: dict) -> bool:
 
 def period_stats(history, tag: str):
     """今日/3日/7日それぞれの試合数と勝率を集計する。"""
+    return period_stats_of([(b, tag) for b in history])
+
+
+def combined_periods(tags):
+    """1人が持っている複数のアカウント(メイン+サブ)の試合をまとめて、期間ごとに集計する。
+
+    試合数・勝率・連勝・連敗を、サブ垢の試合も込みで数えるため。
+    連勝・連敗はアカウントをまたいで時刻順に並べて数える。
+    自分のアカウント同士で同じ試合に出ていたら(2v2で組んだなど)1試合として数える。
+    """
+    pairs, seen = [], set()
+    for tag in tags:
+        for b in load_json(DATA_DIR / tag / "history.json", []) or []:
+            opp = tuple(sorted(str(p.get("name", "")) for p in b.get("opponent") or []))
+            key = (b.get("battleTime"), opp)
+            if key in seen:
+                continue
+            seen.add(key)
+            pairs.append((b, tag))
+    return period_stats_of(pairs)
+
+
+def user_periods(users, have):
+    """{利用者ID: [タグ, ...]} から、アカウントが2つ以上ある人だけまとめた集計を返す。"""
+    out = {}
+    for uid, tags in users.items():
+        tags = [t for t in dict.fromkeys(str(t).lstrip("#").upper() for t in tags or []) if t in have]
+        if len(tags) >= 2:
+            out[str(uid)] = combined_periods(tags)
+    return out
+
+
+def period_stats_of(pairs):
+    """(試合, そのアカウントのタグ) の並びを、今日/3日/7日で集計する。"""
     now = datetime.now(timezone.utc)
     today_start = (
         now.astimezone(JST)
@@ -382,10 +416,10 @@ def period_stats(history, tag: str):
 
     # 連勝・連敗は古い順に並べて数える
     timed = []
-    for b in history:
+    for b, tag in pairs:
         when = parse_battle_time(b.get("battleTime", ""))
         if when is not None:
-            timed.append((when, b))
+            timed.append((when, b, tag))
     timed.sort(key=lambda x: x[0])
 
     stats = {}
@@ -395,7 +429,7 @@ def period_stats(history, tag: str):
         decided = 0
         streak_win = streak_lose = 0
         best_win = best_lose = 0
-        for when, b in timed:
+        for when, b, tag in timed:
             if when < since:
                 continue
             total += 1
@@ -986,12 +1020,19 @@ def write_group_boards(summaries, challenge_year):
         if not re.fullmatch(r"[A-Z0-9]{4,10}", gid):
             continue
         players = [by_tag[t] for t in g.get("tags") or [] if t in by_tag]
+        # サブ垢込みの試合数・連勝など(このグループで外されていないアカウントだけ)
+        # (古い app-roster.json には users が無い。そのときは書かず、Worker に作り直してもらう)
+        merged = user_periods(g["users"], by_tag) if isinstance(g.get("users"), dict) else None
         path = DATA_DIR / "groups" / gid / "players.json"
         old = load_json(path, {}) or {}
         # 中身が変わっていなければ書かない(R2 への書き込み回数を節約)
-        if old.get("players") == players and old.get("challengeYear") == challenge_year:
+        if (old.get("players") == players and old.get("challengeYear") == challenge_year
+                and old.get("userPeriods") == merged):
             continue
-        save_json(path, {"updatedAt": now, "challengeYear": challenge_year, "players": players})
+        out = {"updatedAt": now, "challengeYear": challenge_year, "players": players}
+        if merged is not None:
+            out["userPeriods"] = merged
+        save_json(path, out)
         written += 1
     if app.get("groups"):
         print(f"::notice::グループ: {len(app['groups'])}個 / 書き出し {written}個")
@@ -1053,6 +1094,12 @@ def main():
     years += [c.get("year") for s in summaries for c in s.get("pastChallenges") or []
               if isinstance(c.get("year"), int)]
 
+    # メン限ページで複数のアカウントを登録した人は、サブ垢込みの試合数・連勝なども出す
+    have = {str(s.get("tag", "")).lstrip("#").upper() for s in summaries}
+    roster = load_json(DATA_DIR / "roster.json", {}) or {}
+    roster_users = {u.get("id"): [a.get("tag") for a in u.get("accounts") or []]
+                    for u in roster.get("users") or [] if u.get("id")}
+
     save_json(
         INDEX_FILE,
         {
@@ -1060,6 +1107,7 @@ def main():
             "groups": all_groups,
             "challengeYear": max(years) if years else None,
             "players": summaries,
+            "userPeriods": user_periods(roster_users, have),
         },
     )
 

@@ -527,9 +527,15 @@ async function groupBoard(env, gid, m) {
     ids.length ? env.DB.prepare(`SELECT * FROM title_grants WHERE discord_id IN (${ids.map(() => "?").join(",")}) ORDER BY id`).bind(...ids).all() : { results: [] },
     env.DATA.get(`members/groups/${gid}/players.json`),
   ]);
-  let players = [], updatedAt = null, challengeYear = null;
+  let players = [], updatedAt = null, challengeYear = null, userPeriods = {};
   if (file) {
-    try { const d = await file.json(); players = d.players || []; updatedAt = d.updatedAt; challengeYear = d.challengeYear ?? null; } catch {}
+    try {
+      const d = await file.json();
+      players = d.players || []; updatedAt = d.updatedAt; challengeYear = d.challengeYear ?? null;
+      userPeriods = d.userPeriods || {};
+      // まだ古い形式(サブ垢込みの集計が無い) = app-roster.json に誰がどのアカウントかが無い。作り直しておく
+      if (!("userPeriods" in d)) await writeRoster(env);
+    } catch {}
   }
   const users = members.map((u) => {
     const equip = {};
@@ -540,7 +546,7 @@ async function groupBoard(env, gid, m) {
       equip, grants: (grants.results || []).filter((x) => x.discord_id === u.id).map(grantItem),
     };
   });
-  return json({ group: { id: g.id, name: g.name, role: m.role }, users, players, updatedAt, challengeYear });
+  return json({ group: { id: g.id, name: g.name, role: m.role }, users, players, updatedAt, challengeYear, userPeriods });
 }
 
 async function groupAction(request, env, id, gid, action) {
@@ -649,16 +655,19 @@ export async function writeRoster(env) {
   for (const t of tags.results || []) (byUser.get(t.user_id) || byUser.set(t.user_id, []).get(t.user_id)).push(t.tag);
   const hide = new Set((hidden.results || []).map((h) => `${h.group_id}|${h.user_id}|${h.tag}`));
   const groups = new Map();
+  const groupUsers = new Map();   // グループごとに、誰がどのアカウントを出しているか(サブ垢込みの集計用)
   for (const m of members.results || []) {
-    if (!groups.has(m.group_id)) groups.set(m.group_id, new Set());
+    if (!groups.has(m.group_id)) { groups.set(m.group_id, new Set()); groupUsers.set(m.group_id, {}); }
     for (const tag of byUser.get(m.user_id) || []) {
-      if (!hide.has(`${m.group_id}|${m.user_id}|${tag}`)) groups.get(m.group_id).add(tag);
+      if (hide.has(`${m.group_id}|${m.user_id}|${tag}`)) continue;
+      groups.get(m.group_id).add(tag);
+      (groupUsers.get(m.group_id)[m.user_id] ||= []).push(tag);
     }
   }
   const roster = {
     updatedAt: iso(),
     tags: [...new Set((tags.results || []).map((t) => t.tag))],
-    groups: [...groups].map(([id, set]) => ({ id, tags: [...set] })),
+    groups: [...groups].map(([id, set]) => ({ id, tags: [...set], users: groupUsers.get(id) })),
   };
   await env.DATA.put("members/app-roster.json", JSON.stringify(roster), {
     httpMetadata: { contentType: "application/json; charset=utf-8" },

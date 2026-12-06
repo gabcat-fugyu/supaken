@@ -1030,7 +1030,7 @@ async function loadBoard() {
   try {
     const d = await api(`/api/app/groups/${groupId}/board`);
     groupInfo = d.group;
-    index = { players: d.players || [], updatedAt: d.updatedAt, challengeYear: d.challengeYear, groups: [] };
+    index = { players: d.players || [], updatedAt: d.updatedAt, challengeYear: d.challengeYear, groups: [], userPeriods: d.userPeriods || {} };
     roster = { users: d.users || [] };
     draw();
   } catch (e) {
@@ -1137,7 +1137,9 @@ function boardEntries() {
     }
     have.sort((x, y) => (leagueOf(y.p) - leagueOf(x.p)) || (rateOf(y.p) - rateOf(x.p))
       || ((y.acc.role === "main") - (x.acc.role === "main")));
-    out.push({ ...have[0].p, label: name, _user: u });
+    // 試合数・勝率・連勝・連敗は、サブ垢も込みで数えたもの(アカウントが2つ以上ある人だけ収集側で作る)
+    const periods = index?.userPeriods?.[u.id] || have[0].p.periods;
+    out.push({ ...have[0].p, periods, label: name, _user: u, _merged: have.length > 1 });
   }
   for (const p of index?.players || []) if (!claimed.has(clean(p.tag))) out.push(p);
   return out;
@@ -1689,7 +1691,7 @@ function drawProfile() {
     </div>
     <div class="pf">
       <h3>クラロワのアカウント</h3>
-      <p class="note">メイン1つとサブ2つまで。ランキングには、一番リーグ(レート)が高いアカウントが出ます。同じならメインが出ます。</p>
+      <p class="note">メイン1つとサブ2つまで。ランキングには、一番リーグ(レート)が高いアカウントが出ます。同じならメインが出ます。試合数・勝率・連勝・連敗はサブ垢も込みで数えます。</p>
       ${accRows}
       <div style="margin-top:10px">${addBox}</div>
     </div>
