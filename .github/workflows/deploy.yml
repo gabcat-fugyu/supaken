@@ -57,7 +57,19 @@ jobs:
           sed -i "s/__D1_ID__/$id/" wrangler.toml
           step "表を用意" $W d1 execute supaken --remote --file schema.sql
 
-          step "公開" $W deploy
+          # 3分ごとの取得(cron)は、Cloudflare に workers.dev のサブドメインが無いと設定できない。
+          # その場合もサイト自体は公開されているので、注意だけ出して続ける
+          echo "=== 公開"
+          $W deploy > step.log 2>&1; status=$?
+          cat step.log
+          if [ "$status" != "0" ]; then
+            if grep -q "workers.dev subdomain" step.log; then
+              echo "::warning title=3分ごとの取得が未設定::Cloudflare のダッシュボードで「Workers & Pages」を一度開くと workers.dev が作られ、次の公開で設定されます"
+            else
+              echo "::error title=公開::$(tail -c 1800 step.log | tr '\n' ' ' | sed 's/\x1b\[[0-9;]*m//g')"
+              exit $status
+            fi
+          fi
           # 合鍵を Worker に渡す(値はログに出ない)
           for name in CR_API_TOKEN DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
             # まだ GitHub に登録していない合鍵は飛ばす

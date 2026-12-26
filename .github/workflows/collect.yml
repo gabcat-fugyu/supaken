@@ -36,3 +36,9 @@ jobs:
         run: python collect.py
       - name: 変わった分を R2 へ
         run: python r2sync.py push
+      # 企画ページ(0から天界)の保険。Worker の3分ごとの取得が止まっていても、ここで取り直させる
+      - name: 企画アカウントの取得を促す
+        continue-on-error: true
+        run: |
+          curl -fsS "https://supaken.com/api/public/challenge" -o ch.json || exit 0
+          python3 -c "import json;d=json.load(open('ch.json'));p=d.get('player') or {};print(f\"::notice::企画: {d.get('name')} {p.get('wins')}勝{p.get('losses')}敗 連勝{p.get('streak')} 最高{d.get('maxWin')} 記録{len(d.get('recent') or [])}戦 取得 {d.get('updatedAt')}\")" || true

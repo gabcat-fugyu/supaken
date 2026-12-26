@@ -669,7 +669,7 @@ export default {
       if (p === "/api/logout" && post) return await logout(request, env);
       if (p === "/api/public/player") return await publicPlayer(url, env, ctx);
       // 企画の「0から天界チャレンジ」(誰でも見られる)
-      const chRes = await handleChallenge(url, env);
+      const chRes = await handleChallenge(url, env, ctx);
       if (chRes) return chRes;
       // グループランキング(Google でログイン)
       const appRes = await handleApp(request, env, url);

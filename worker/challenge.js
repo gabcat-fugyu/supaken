@@ -206,7 +206,11 @@ const jsonRes = (body, status = 200) => new Response(JSON.stringify(body), {
 });
 
 // /api/public/challenge(/day)
-export async function handleChallenge(url, env) {
+// 3分ごとの cron が動いていないとき(設定前など)の保険。見られたときにデータが古ければ取り直す
+const REFRESH_AFTER_MS = 150e3;
+let refreshing = 0;
+
+export async function handleChallenge(url, env, ctx) {
   const p = url.pathname;
   if (p !== "/api/public/challenge" && p !== "/api/public/challenge/day") return null;
   const tags = challengeTags(env);
@@ -214,7 +218,14 @@ export async function handleChallenge(url, env) {
   if (!tag || !tags.includes(tag)) return jsonRes({ error: "このアカウントは対象ではありません" }, 404);
   if (p === "/api/public/challenge") {
     const obj = await env.DATA.get(prefix(tag) + "state.json");
-    if (!obj) return jsonRes({ error: "まだデータがありません。最初の取得まで3分ほど待ってください", tags }, 404);
+    const age = obj ? Date.now() - new Date(obj.customMetadata?.updatedAt || obj.uploaded).getTime() : Infinity;
+    if (age > REFRESH_AFTER_MS && Date.now() - refreshing > 60e3 && env.CR_API_TOKEN) {
+      refreshing = Date.now();
+      const job = collectOne(env, tag).catch((e) => console.log(`challenge ${tag}: ${e && e.message || e}`));
+      if (!obj) { await job; return handleChallenge(url, env, ctx); }
+      if (ctx) ctx.waitUntil(job);
+    }
+    if (!obj) return jsonRes({ error: "まだデータがありません。少し待ってから開き直してください", tags }, 404);
     return new Response(obj.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   }
   const d = String(url.searchParams.get("d") || "");
