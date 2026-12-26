@@ -69,6 +69,9 @@
   .step.now small { color: var(--gold); }
   .step.now img, .step.now .tr { filter: drop-shadow(0 0 8px rgba(255,210,63,0.75)); }
   .road-foot { margin-top: 10px; font-size: 12px; font-weight: 800; text-align: center; }
+  .bar { height: 10px; margin: 8px 4px 0; border-radius: 999px; background: rgba(6,16,40,0.6); border: 1px solid rgba(255,210,63,0.35); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold-deep), var(--gold), var(--gold-lite)); }
+  .bar-note { margin-top: 4px; font-size: 10.5px; color: var(--ink-dim); }
   .road-foot span { color: var(--gold); font-family: 'Mochiy Pop One', sans-serif; font-weight: 400; font-size: 15px; }
 
   /* グラフ */
@@ -255,7 +258,8 @@ function chart(points, label) {
 }
 
 // ---- 企画の期間とルール ----
-const START = new Date("2026-12-26T10:30:00+09:00");
+const START = new Date("2026-12-26T10:50:00+09:00");   // チャレンジを始めた時刻(タイマーはここから)
+const TROPHY_GOAL = 13500;   // トロフィーロードの上限
 const END = new Date("2026-12-27T17:00:00+09:00");
 const BREAKS = [[new Date("2026-12-26T15:00:00+09:00"), new Date("2026-12-26T18:00:00+09:00")]];
 function phaseHtml() {
@@ -272,7 +276,7 @@ const RULES = `
     <summary>ルール</summary>
     <div class="rules-body">
       <div class="rule-head">
-        <div class="rule-box wide"><small>目標</small><b>トロフィー0から天界到達</b></div>
+        <div class="rule-box wide"><small>目標</small><b>トロフィー0から天界到達 <span style="font-size:10.5px;color:var(--ink-dim)">(トロフィーロードは13500まで)</span></b></div>
         <div class="rule-box"><small>期間</small><b>12/26(土) 10:30<br>〜 12/27(日) 17:00</b></div>
         <div class="rule-box"><small>休憩時間</small><b>12/26 15:00〜18:00<br><span style="font-size:10.5px;color:var(--ink-dim)">移動などのため</span></b></div>
       </div>
@@ -304,7 +308,8 @@ function render() {
   const stale = Date.now() - new Date(state.updatedAt) > 10 * 60e3;
   const battles = allBattles();
   const counted = battles.filter((b) => b.ty === "PvP" || b.ty === "pathOfLegend");
-  const hours = started ? (Date.now() - started) / 3600e3 : 0;
+  // ペースはチャレンジ開始(10:50)からの全試合で(新しいアカウントなので試合数 = 企画の試合数)
+  const hours = Math.max(0, (Math.min(Date.now(), END) - START) / 3600e3);
 
   // 天界までの道のり: トロフィーロード → マスターI 〜 天界
   const reached = new Set((state.leagues || []).map((l) => l.n));
@@ -316,7 +321,9 @@ function render() {
     </div>
     <div class="road-foot">${pol
       ? `いま <span>${esc(LEAGUE_NAMES[pol.leagueNumber])}</span>${pol.leagueNumber === 7 ? ` レート <span>${esc(pol.trophies)}</span>` : ""}`
-      : `いま <span>${esc(p.trophies ?? "-")}</span> トロフィー · ${esc(p.arena || "")}`}</div>`;
+      : `いま <span>${esc(p.trophies ?? "-")}</span> / ${TROPHY_GOAL} トロフィー · ${esc(p.arena || "")}
+         <div class="bar"><i style="width:${Math.min(100, (p.trophies || 0) / TROPHY_GOAL * 100).toFixed(1)}%"></i></div>
+         <div class="bar-note">トロフィーロード ${Math.min(100, Math.floor((p.trophies || 0) / TROPHY_GOAL * 100))}% · 13500 まであと ${Math.max(0, TROPHY_GOAL - (p.trophies || 0))}</div>`}</div>`;
 
   // グラフ: トロフィー戦はトロフィー、ランクマはレート(リーグが上がると数字が変わるので別に出す)
   const trophyPts = battles.filter((b) => b.ty === "PvP" && b.st != null).map((b) => ({ y: b.st + (b.ch || 0) }));
@@ -324,7 +331,7 @@ function render() {
 
   // 到達の記録
   // 記録を始めた時にもういたアリーナは、到達時刻がわからないのでそう書く
-  const since = (iso) => !started ? "" : new Date(iso) - started < 1000 ? "記録開始時" : `開始から ${span(new Date(iso) - started)}`;
+  const since = (iso) => started && new Date(iso) - started < 1000 ? "記録開始時" : `開始から ${span(new Date(iso) - START)}`;
   const miles = [
     ...(state.arenas || []).map((a) => ({ at: a.at, html: `<span class="ico">🏟️</span><b>${esc(a.name)}</b><small>${esc(fmtTime(new Date(a.at)))}<br>${esc(since(a.at))}</small>` })),
     ...(state.leagues || []).map((l) => ({ at: l.at, html: `<img src="${shield(l.n)}" alt=""><b>${esc(LEAGUE_NAMES[l.n] || "リーグ" + l.n)} 到達</b><small>${esc(fmtTime(new Date(l.at)))}<br>${esc(since(l.at))}</small>` })),
@@ -374,8 +381,8 @@ function render() {
       <div class="tile"><b>${esc(p.battleCount ?? 0)}<u>戦</u></b><small>試合数</small></div>
       <div class="tile"><b>${esc(p.trophies ?? "-")}</b><small>トロフィー</small></div>
       <div class="tile"><b>${esc(p.bestTrophies ?? "-")}</b><small>最高トロフィー</small></div>
-      <div class="tile"><b>${hours > 0.05 && counted.length ? esc((counted.length / hours).toFixed(1)) : "-"}<u>戦/時</u></b><small>ペース</small></div>
-      <div class="tile"><b style="font-size:14px">${started ? esc(span(Date.now() - started)) : "-"}</b><small>記録開始から</small></div>
+      <div class="tile"><b>${hours > 0.05 && p.battleCount ? esc((p.battleCount / hours).toFixed(1)) : "-"}<u>戦/時</u></b><small>ペース</small></div>
+      <div class="tile"><b style="font-size:14px">${Date.now() > START ? esc(span(Math.min(Date.now(), END) - START)) : "-"}</b><small>開始から</small></div>
     </div>
 
     <div class="sect"><span class="sect-title">天界までの道のり</span></div>
