@@ -18,6 +18,8 @@ const TAG_CHARS = /^[0289PYLQGRJCUV]{3,12}$/;
 const COUNTED = new Set(["PvP", "pathOfLegend"]);
 const RECENT_MAX = 60;      // state.json に入れる直近の試合
 const SNAP_MAX = 3000;      // 推移グラフの点の上限(超えたら古い方を間引く)
+// ランクマが解放されるトロフィー(シーズン90から)。これより前はプロフィールのリーグが「1」でも、まだ解放されていない
+const RANKED_UNLOCK = 13500;
 
 const prefix = (tag) => `members/challenge/${tag}/`;
 const cleanTag = (t) => String(t || "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0");
@@ -131,7 +133,7 @@ async function collectOne(env, tag) {
       state.arenas.push({ name: b.ar, at: when ? when.toISOString() : now, trophies: b.st });
     }
     if (b.ty === "pathOfLegend" && b.lg && !state.leagues.some((l) => l.n === b.lg)) {
-      state.leagues.push({ n: b.lg, at: when ? when.toISOString() : now });
+      state.leagues.push({ n: b.lg, at: when ? when.toISOString() : now, byBattle: true });
     }
     if (when) {
       const day = jstDay(when);
@@ -148,9 +150,13 @@ async function collectOne(env, tag) {
     state.maxWin = Math.max(state.maxWin, profileStreak);
     state.maxLose = Math.max(state.maxLose, -profileStreak);
   }
-  // 今いるリーグも(ランクマを1戦もしていなくても、プロフィールにあれば)
+  // ランクマが解放されているか。プロフィールのリーグは解放前でも「1」が入っているので、
+  // トロフィーが解放ラインに届いたか、ランクマを1戦でもしたときだけ本物として扱う
   const pol = p.currentPathOfLegendSeasonResult;
-  if (pol && pol.leagueNumber && !state.leagues.some((l) => l.n === pol.leagueNumber)) {
+  state.rankedOpen = !!state.rankedOpen || (p.bestTrophies || 0) >= RANKED_UNLOCK || state.leagues.some((l) => l.byBattle);
+  if (!state.rankedOpen) {
+    state.leagues = state.leagues.filter((l) => l.byBattle);   // 前に入れてしまった「マスターI 到達」を消す
+  } else if (pol && pol.leagueNumber && !state.leagues.some((l) => l.n === pol.leagueNumber)) {
     state.leagues.push({ n: pol.leagueNumber, at: now });
   }
 
@@ -181,7 +187,7 @@ async function collectOne(env, tag) {
     wins: p.wins, losses: p.losses, battleCount: p.battleCount, threeCrownWins: p.threeCrownWins,
     streak: profileStreak, kingTowerLevel: p.kingTowerLevel, expLevel: p.expLevel,
     clan: p.clan ? p.clan.name : null,
-    pol: pol ? { leagueNumber: pol.leagueNumber, trophies: pol.trophies, rank: pol.rank ?? null } : null,
+    pol: pol && state.rankedOpen ? { leagueNumber: pol.leagueNumber, trophies: pol.trophies, rank: pol.rank ?? null } : null,
     deck: deckIds(p.currentDeck, cards), tower: (p.currentDeckSupportCards || [])[0]?.id ?? null,
   };
   remember(cards, (p.currentDeckSupportCards || [])[0]);

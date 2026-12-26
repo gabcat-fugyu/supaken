@@ -325,7 +325,9 @@ function render() {
   if (!state) return;
   const p = state.player || {};
   const started = state.startedAt ? new Date(state.startedAt) : null;
-  const pol = p.pol && p.pol.leagueNumber ? p.pol : null;
+  // プロフィールのリーグは、ランクマ解放(トロフィー13500)前でも「1」になっているので、解放されているときだけ使う
+  const rankedOpen = state.rankedOpen || (p.bestTrophies || 0) >= TROPHY_GOAL;
+  const pol = rankedOpen && p.pol && p.pol.leagueNumber ? p.pol : null;
   const s = p.streak ?? 0;
   const win = s > 0;
   const stale = Date.now() - new Date(state.updatedAt) > 6 * 60e3;
@@ -335,7 +337,7 @@ function render() {
   const hours = Math.max(0, (Math.min(Date.now(), END) - START) / 3600e3);
 
   // 天界までの道のり: トロフィーロード → マスターI 〜 天界
-  const reached = new Set((state.leagues || []).map((l) => l.n));
+  const reached = new Set((state.leagues || []).filter((l) => rankedOpen || l.byBattle).map((l) => l.n));
   const nowLeague = pol ? pol.leagueNumber : 0;
   const road = `<div class="road">
       <div class="step ${nowLeague ? "done" : "now"}"><div class="tr">🏆</div><small>トロフィー<br>ロード</small></div>
@@ -357,7 +359,7 @@ function render() {
   const since = (iso) => started && new Date(iso) - started < 1000 ? "記録開始時" : `開始から ${span(new Date(iso) - START)}`;
   const miles = [
     ...(state.arenas || []).map((a) => ({ at: a.at, html: `<span class="ico">🏟️</span><b>${esc(a.name)}</b><small>${esc(fmtTime(new Date(a.at)))}<br>${esc(since(a.at))}</small>` })),
-    ...(state.leagues || []).map((l) => ({ at: l.at, html: `<img src="${shield(l.n)}" alt=""><b>${esc(LEAGUE_NAMES[l.n] || "リーグ" + l.n)} 到達</b><small>${esc(fmtTime(new Date(l.at)))}<br>${esc(since(l.at))}</small>` })),
+    ...(state.leagues || []).filter((l) => rankedOpen || l.byBattle).map((l) => ({ at: l.at, html: `<img src="${shield(l.n)}" alt=""><b>${esc(LEAGUE_NAMES[l.n] || "リーグ" + l.n)} 到達</b><small>${esc(fmtTime(new Date(l.at)))}<br>${esc(since(l.at))}</small>` })),
   ].sort((a, b) => (a.at < b.at ? 1 : -1));
 
   // 対戦(新しい順)
