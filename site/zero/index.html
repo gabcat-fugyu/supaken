@@ -109,6 +109,11 @@
   .slot.evo { box-shadow: inset 0 0 0 2px #c77dff; } .slot.evo .tag { background: #8a2be2; }
   .slot.hero { box-shadow: inset 0 0 0 2px var(--gold); } .slot.hero .tag { background: var(--gold-deep); }
   .more { display: block; margin: 10px auto 0; }
+  .deck-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; color: var(--ink-dim); }
+  .deck-foot .tower { width: 26px; height: 26px; object-fit: contain; }
+  .copy { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; text-decoration: none;
+    font-size: 11px; font-weight: 800; color: #3d2600; padding: 5px 10px; border-radius: 8px;
+    background: linear-gradient(180deg, var(--gold-lite), var(--gold)); border: 2px solid var(--gold-deep); border-bottom-width: 3px; }
   /* ルール */
   .rules { margin-top: 12px; border-radius: 14px; background: rgba(20,55,125,0.6); border: 1px solid rgba(96,150,235,0.4); }
   .rules summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
@@ -234,6 +239,23 @@ function slot(code, i) {
 const deckHtml = (d, who) => d && d.length
   ? `<div><div class="who">${esc(who)}</div><div class="grid">${d.map(slot).join("")}</div></div>`
   : `<div class="who">${esc(who)}: デッキ情報なし</div>`;
+
+// 現在のデッキ(最後に使ったデッキ)。平均コストとコピー用のリンクも
+function currentDeckHtml(b) {
+  if (!b || !b.d || b.d.length !== 8) return "";
+  const ids = b.d.map((c) => Number(String(c).split(":")[0]));
+  const costs = ids.map((id) => state.cards?.[id]?.[4]).filter((v) => typeof v === "number");
+  const avg = costs.length ? (costs.reduce((a, x) => a + x, 0) / costs.length).toFixed(1) : null;
+  const tower = b.tw && state.cards?.[b.tw];
+  const copy = `https://link.clashroyale.com/en/?clashroyale://copyDeck?deck=${ids.join(";")}&l=Royals${b.tw ? `&tt=${b.tw}` : ""}`;
+  return `<div class="sect"><span class="sect-title">現在のデッキ</span><span class="sect-note">最後の試合 ${esc(fmtTime(parseTime(b.t)))}</span></div>
+    <div class="panel"><div class="grid">${b.d.map(slot).join("")}</div>
+      <div class="deck-foot">
+        ${tower && tower[1] ? `<img class="tower" src="${esc(tower[1])}" alt="${esc(tower[0])}" title="${esc(tower[0])}">` : ""}
+        ${avg ? `<span>平均コスト ${avg}</span>` : ""}
+        <a class="copy" href="${esc(copy)}" target="_blank" rel="noopener">デッキをコピー</a>
+      </div></div>`;
+}
 
 function chart(points, label) {
   if (points.length < 2) return `<div class="notice" style="padding:16px">試合がたまるとグラフが出ます</div>`;
@@ -385,6 +407,8 @@ function render() {
       <div class="tile"><b>${hours > 0.05 && p.battleCount ? esc((p.battleCount / hours).toFixed(1)) : "-"}<u>戦/時</u></b><small>ペース</small></div>
       <div class="tile"><b style="font-size:14px">${Date.now() > START ? esc(span(Math.min(Date.now(), END) - START)) : "-"}</b><small>開始から</small></div>
     </div>
+
+    ${currentDeckHtml((battles.length ? battles : state.recent || []).filter((b) => b.d && b.d.length).slice(-1)[0])}
 
     <div class="sect"><span class="sect-title">天界までの道のり</span></div>
     <div class="panel">${road}</div>
