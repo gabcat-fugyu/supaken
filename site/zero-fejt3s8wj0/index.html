@@ -107,6 +107,26 @@
   .slot.evo { box-shadow: inset 0 0 0 2px #c77dff; } .slot.evo .tag { background: #8a2be2; }
   .slot.hero { box-shadow: inset 0 0 0 2px var(--gold); } .slot.hero .tag { background: var(--gold-deep); }
   .more { display: block; margin: 10px auto 0; }
+  /* ルール */
+  .rules { margin-top: 12px; border-radius: 14px; background: rgba(20,55,125,0.6); border: 1px solid rgba(96,150,235,0.4); }
+  .rules summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 13px; font-family: 'Mochiy Pop One', sans-serif; font-size: 15px; }
+  .rules summary::-webkit-details-marker { display: none; }
+  .rules summary::after { content: "▼"; font-size: 10px; color: var(--ink-dim); }
+  .rules[open] summary::after { content: "▲"; }
+  .rules-body { padding: 0 13px 12px; }
+  .rule-head { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .rule-box { padding: 8px 10px; border-radius: 10px; background: rgba(6,16,40,0.5); border: 1px solid rgba(255,210,63,0.35); }
+  .rule-box small { display: block; font-size: 9.5px; font-weight: 800; color: var(--gold-lite); }
+  .rule-box b { display: block; font-size: 12.5px; font-weight: 800; margin-top: 2px; line-height: 1.45; }
+  .rule-box.wide { grid-column: 1 / -1; }
+  .rule-sub { font-size: 11px; font-weight: 800; color: var(--gold-lite); margin: 10px 0 4px; }
+  .rules ul { margin: 0; padding-left: 1.2em; font-size: 12.5px; line-height: 1.7; }
+  .rules li + li { margin-top: 3px; }
+  .rules li small { color: var(--ink-dim); }
+  .phase { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    background: rgba(6,16,40,0.6); border: 1px solid var(--gold-deep); }
+  .phase b { color: var(--gold); font-family: 'Mochiy Pop One', sans-serif; font-weight: 400; }
   .preview-note { margin: 0 0 10px; padding: 7px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; text-align: center;
     color: #3d2600; background: linear-gradient(180deg, var(--gold-lite), var(--gold)); }
 </style>
@@ -236,6 +256,44 @@ function chart(points, label) {
   </svg></div>`;
 }
 
+// ---- 企画の期間とルール ----
+const START = new Date("2026-12-26T10:30:00+09:00");
+const END = new Date("2026-12-27T17:00:00+09:00");
+const BREAKS = [[new Date("2026-12-26T15:00:00+09:00"), new Date("2026-12-26T18:00:00+09:00")]];
+function phaseHtml() {
+  const now = new Date();
+  if (now < START) return `<div class="phase">開始まで <b>${esc(span(START - now))}</b></div>`;
+  if (now >= END) return `<div class="phase">企画は終了しました</div>`;
+  const br = BREAKS.find(([a, b]) => now >= a && now < b);
+  if (br) return `<div class="phase">休憩中 · <b>${esc(br[1].toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }))}</b> 再開</div>`;
+  return `<div class="phase">終了まで <b>${esc(span(END - now))}</b></div>`;
+}
+let rulesOpen = true;
+const RULES = `
+  <details class="rules" id="rules"__OPEN__>
+    <summary>ルール</summary>
+    <div class="rules-body">
+      <div class="rule-head">
+        <div class="rule-box wide"><small>目標</small><b>トロフィー0から天界到達</b></div>
+        <div class="rule-box"><small>期間</small><b>12/26(土) 10:30<br>〜 12/27(日) 17:00</b></div>
+        <div class="rule-box"><small>休憩時間</small><b>12/26 15:00〜18:00<br><span style="font-size:10.5px;color:var(--ink-dim)">移動などのため</span></b></div>
+      </div>
+      <div class="rule-sub">ルーレット</div>
+      <ul>
+        <li>ルーレットで課金額を決める</li>
+        <li>スパチャージが当たったときは、そこまでにもらったスパチャの額を課金できる</li>
+      </ul>
+      <div class="rule-sub">ルール</div>
+      <ul>
+        <li>11時から2時間ごとにルーレットを回すこと <small>(26日の17時は配信してないため無し)</small></li>
+        <li>26日15時など指定された時間は、基本のルーレットではなく特殊なルーレットを回すこと</li>
+        <li>ルーレットで得た金額は企画中ずっと持ち越せる <small>(すぐ課金しなくて良い)</small></li>
+        <li>ルーレットで得た金額は使い切る必要はない <small>(なるべく節約してね♡)</small></li>
+        <li>スパチャージは、配信中にもらったスパチャの分だけ課金できる <small>(1スパチャにつき1回までカウント)</small></li>
+      </ul>
+    </div>
+  </details>`;
+
 // ---- 画面 ----
 function render() {
   if (error && !state) { $main.innerHTML = `<div class="notice err">${esc(error)}</div>`; return; }
@@ -300,8 +358,10 @@ function render() {
       <div class="feature-kicker">SUPAKEN PROJECT</div>
       <h1 class="feature-title">0から天界チャレンジ</h1>
       <div class="feature-who">${esc(state.name || "")}<small>#${esc(state.tag)}</small></div>
+      ${phaseHtml()}
       <div class="live${stale ? " stale" : ""}"><i></i>${stale ? "更新が止まっています · " : "3分ごとに自動更新 · "}最終取得 ${esc(ago(state.updatedAt))}</div>
     </section>
+    ${RULES.replace("__OPEN__", rulesOpen ? " open" : "")}
 
     <section class="streak${s < 0 ? " lose" : ""}">
       <div class="streak-label">${win ? "いまの連勝" : s < 0 ? "いまの連敗" : "いまの連勝"}</div>
@@ -341,6 +401,8 @@ function render() {
   $main.querySelectorAll("[data-open]").forEach((el) => {
     el.onclick = () => { const k = el.dataset.open; opened.has(k) ? opened.delete(k) : opened.add(k); render(); };
   });
+  const $rules = $("rules");
+  if ($rules) $rules.ontoggle = () => { rulesOpen = $rules.open; };
   const $more = $("more");
   if ($more) $more.onclick = () => { showAll = true; render(); };
 }
