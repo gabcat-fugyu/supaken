@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07173a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="スパ研">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/base.css">
+<title>0から天界チャレンジ | スパ研便利ツール</title>
+<style>
+  .notice { text-align: center; padding: 40px 18px; color: var(--ink-dim); font-size: 13px; line-height: 1.9; }
+  .err { color: #ff9a9a; }
+
+  /* 特設の見出し */
+  .feature { position: relative; text-align: center; padding: 18px 14px 18px; border-radius: 20px; overflow: hidden;
+    background: radial-gradient(ellipse 90% 70% at 50% 0%, rgba(255,210,63,0.28), transparent 65%),
+                linear-gradient(180deg, #3a1f8f, #12235e 70%);
+    border: 3px solid var(--gold-deep); box-shadow: inset 0 2px 0 rgba(255,255,255,0.18), 0 8px 20px rgba(3,10,28,0.45); }
+  .feature-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.3em; color: var(--gold-lite); }
+  .feature-title { margin: 6px 0 0; font-family: 'Mochiy Pop One', sans-serif; font-weight: 400; font-size: 27px; line-height: 1.25;
+    background: linear-gradient(180deg, #fffbe6, var(--gold-lite) 35%, var(--gold) 60%, var(--gold-deep));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 3px 0 rgba(4,12,32,0.7)); }
+  .feature-who { margin-top: 6px; font-size: 13px; font-weight: 800; }
+  .feature-who small { color: var(--ink-dim); font-weight: 700; margin-left: 4px; }
+  .live { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 10.5px; font-weight: 800; color: var(--ink-dim); }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: #4cc35e; box-shadow: 0 0 8px #4cc35e; animation: blink 1.6s ease-in-out infinite; }
+  .live.stale i { background: #8a8a8a; box-shadow: none; animation: none; }
+  @keyframes blink { 50% { opacity: 0.35; } }
+
+  /* 連勝の大きい表示 */
+  .streak { margin: 14px 0 0; padding: 16px 12px 14px; border-radius: 18px; text-align: center;
+    background: linear-gradient(180deg, rgba(44,94,190,0.95), rgba(13,40,96,0.95)); border: 2px solid var(--panel-edge); border-bottom-width: 5px; }
+  .streak-label { font-size: 11px; font-weight: 800; color: var(--ink-dim); }
+  .streak-num { font-family: 'Mochiy Pop One', sans-serif; font-size: 64px; line-height: 1.05; color: var(--gold);
+    text-shadow: 0 4px 0 rgba(4,12,32,0.7), 0 0 24px rgba(255,170,40,0.45); }
+  .streak-num u { text-decoration: none; font-size: 22px; margin-left: 4px; }
+  .streak.lose .streak-num { color: #ff8a8a; text-shadow: 0 4px 0 rgba(4,12,32,0.7); }
+  .streak-sub { margin-top: 4px; font-size: 13px; font-weight: 800; }
+  .streak-sub b { color: #7ee08a; } .streak-sub em { font-style: normal; color: #ff8a8a; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .tile { text-align: center; padding: 9px 4px 8px; border-radius: 12px; background: rgba(20,55,125,0.75); border: 1px solid rgba(96,150,235,0.4); }
+  .tile b { display: block; font-family: 'Mochiy Pop One', sans-serif; font-weight: 400; font-size: 17px; }
+  .tile b u { text-decoration: none; font-size: 10px; }
+  .tile small { display: block; font-size: 9.5px; color: var(--ink-dim); margin-top: 2px; }
+  .tile.gold b { color: var(--gold); }
+
+  .sect { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 20px 2px 8px; }
+  .sect-title { font-family: 'Mochiy Pop One', sans-serif; font-size: 15px; }
+  .sect-note { font-size: 10.5px; color: var(--ink-dim); }
+  .panel { padding: 12px; border-radius: 14px; background: rgba(20,55,125,0.6); border: 1px solid rgba(96,150,235,0.4); }
+
+  /* 天界までの道のり */
+  .road { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; align-items: end; }
+  .step { text-align: center; opacity: 0.35; }
+  .step img { width: 100%; max-width: 44px; aspect-ratio: 1; object-fit: contain; display: block; margin: 0 auto; }
+  .step .tr { width: 100%; max-width: 44px; aspect-ratio: 1; margin: 0 auto; display: grid; place-items: center; font-size: 20px; }
+  .step small { display: block; font-size: 8.5px; font-weight: 800; margin-top: 3px; line-height: 1.25; }
+  .step.done { opacity: 0.85; }
+  .step.now { opacity: 1; }
+  .step.now small { color: var(--gold); }
+  .step.now img, .step.now .tr { filter: drop-shadow(0 0 8px rgba(255,210,63,0.75)); }
+  .road-foot { margin-top: 10px; font-size: 12px; font-weight: 800; text-align: center; }
+  .road-foot span { color: var(--gold); font-family: 'Mochiy Pop One', sans-serif; font-weight: 400; font-size: 15px; }
+
+  /* グラフ */
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart .axis { font-size: 9px; fill: var(--ink-dim); font-family: 'M PLUS Rounded 1c', sans-serif; }
+
+  /* 到達の記録 */
+  .mile { display: flex; align-items: center; gap: 10px; padding: 7px 2px; border-bottom: 1px solid rgba(96,150,235,0.18); font-size: 12.5px; }
+  .mile:last-child { border-bottom: 0; }
+  .mile img { width: 26px; height: 26px; object-fit: contain; flex-shrink: 0; }
+  .mile .ico { width: 26px; text-align: center; flex-shrink: 0; }
+  .mile b { flex: 1; min-width: 0; font-weight: 800; }
+  .mile small { color: var(--ink-dim); font-size: 10.5px; text-align: right; flex-shrink: 0; }
+
+  /* 対戦 */
+  .bout { margin-bottom: 7px; border-radius: 13px; overflow: hidden; border: 1px solid rgba(96,150,235,0.4); background: rgba(20,55,125,0.6); }
+  .bout-face { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 11px; font: inherit; color: var(--ink);
+               background: none; border: 0; text-align: left; cursor: pointer; }
+  .verdict { width: 48px; flex-shrink: 0; font-family: 'Mochiy Pop One', sans-serif; font-size: 12px; text-align: center; line-height: 1.2; }
+  .verdict small { display: block; font-family: 'M PLUS Rounded 1c', sans-serif; font-size: 9px; font-weight: 800; color: var(--ink-dim); }
+  .bout.win .verdict { color: #7ee08a; } .bout.lose .verdict { color: #ff8a8a; } .bout.draw .verdict { color: var(--ink-dim); }
+  .bout.win { border-left: 4px solid #4cc35e; } .bout.lose { border-left: 4px solid #e05252; }
+  .bout-body { flex: 1; min-width: 0; }
+  .bout-vs { display: block; font-size: 13px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bout-meta { display: block; font-size: 10.5px; color: var(--ink-dim); margin-top: 2px; }
+  .score { font-family: 'Mochiy Pop One', sans-serif; font-size: 15px; flex-shrink: 0; text-align: right; }
+  .score small { display: block; font-family: 'M PLUS Rounded 1c', sans-serif; font-size: 10px; font-weight: 800; }
+  .up { color: #7ee08a; } .down { color: #ff8a8a; }
+  .decks { display: grid; gap: 10px; padding: 0 10px 10px; }
+  .who { font-size: 11px; font-weight: 800; color: var(--ink-dim); margin: 0 0 6px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .slot { position: relative; aspect-ratio: 5 / 6; border-radius: 8px; background: rgba(6,16,40,0.55); overflow: hidden; }
+  .slot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .slot .tag { position: absolute; left: 3px; top: 3px; font-size: 8px; font-weight: 800; line-height: 1; padding: 2px 4px; border-radius: 4px; color: #fff; }
+  .slot.evo { box-shadow: inset 0 0 0 2px #c77dff; } .slot.evo .tag { background: #8a2be2; }
+  .slot.hero { box-shadow: inset 0 0 0 2px var(--gold); } .slot.hero .tag { background: var(--gold-deep); }
+  .more { display: block; margin: 10px auto 0; }
+  /* ルール */
+  .rules { margin-top: 12px; border-radius: 14px; background: rgba(20,55,125,0.6); border: 1px solid rgba(96,150,235,0.4); }
+  .rules summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 13px; font-family: 'Mochiy Pop One', sans-serif; font-size: 15px; }
+  .rules summary::-webkit-details-marker { display: none; }
+  .rules summary::after { content: "▼"; font-size: 10px; color: var(--ink-dim); }
+  .rules[open] summary::after { content: "▲"; }
+  .rules-body { padding: 0 13px 12px; }
+  .rule-head { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .rule-box { padding: 8px 10px; border-radius: 10px; background: rgba(6,16,40,0.5); border: 1px solid rgba(255,210,63,0.35); }
+  .rule-box small { display: block; font-size: 9.5px; font-weight: 800; color: var(--gold-lite); }
+  .rule-box b { display: block; font-size: 12.5px; font-weight: 800; margin-top: 2px; line-height: 1.45; }
+  .rule-box.wide { grid-column: 1 / -1; }
+  .rule-sub { font-size: 11px; font-weight: 800; color: var(--gold-lite); margin: 10px 0 4px; }
+  .rules ul { margin: 0; padding-left: 1.2em; font-size: 12.5px; line-height: 1.7; }
+  .rules li + li { margin-top: 3px; }
+  .rules li small { color: var(--ink-dim); }
+  .phase { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    background: rgba(6,16,40,0.6); border: 1px solid var(--gold-deep); }
+  .phase b { color: var(--gold); font-family: 'Mochiy Pop One', sans-serif; font-weight: 400; }
+  .preview-note { margin: 0 0 10px; padding: 7px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; text-align: center;
+    color: #3d2600; background: linear-gradient(180deg, var(--gold-lite), var(--gold)); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead">
+    <span class="crest">特設ページ</span>
+    <a class="cr-btn" href="/">← トップ</a>
+  </div>
+  <div id="main"><div class="notice">読み込み中…</div></div>
+  <p class="fine">This material is unofficial and is not endorsed by Supercell.<br>For more information see Supercell's Fan Content Policy: www.supercell.com/fan-content-policy.</p>
+</div>
+<button id="refresh" class="refresh" aria-label="更新">⟳</button>
+<script>
+// 企画「0から天界チャレンジ」。3分ごとに取っている対戦(/api/public/challenge)を出す
+const $ = (id) => document.getElementById(id);
+const $main = $("main");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const tag = new URLSearchParams(location.search).get("tag") || "";
+const q = tag ? `tag=${encodeURIComponent(tag)}` : "";
+
+const LEAGUE_NAMES = { 1: "マスターI", 2: "マスターII", 3: "マスターIII", 4: "神々の挑戦I", 5: "神々の挑戦II", 6: "神々の挑戦III", 7: "天界" };
+const LEAGUE_FILES = {
+  1: "icon_League_Badge_Master_1.png", 2: "icon_League_Badge_Master_2.png", 3: "icon_League_Badge_Master_3.png",
+  4: "icon_League_Badge_Champion.png", 5: "icon_League_Badge_Grand_Champion.png", 6: "icon_League_Badge_Royal_Champion.png",
+  7: "icon_League_Badge_Ultimate_Champion.png",
+};
+const shield = (n) => `/assets/leagues/${LEAGUE_FILES[n]}`;
+
+function parseTime(raw) {
+  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/.exec(raw || "");
+  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : (raw ? new Date(raw) : null);
+}
+const fmtTime = (d) => d ? d.toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+function span(ms) {
+  const m = Math.max(0, Math.round(ms / 60000));
+  const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
+  return d ? `${d}日${h}時間` : h ? `${h}時間${mm}分` : `${mm}分`;
+}
+function ago(iso) {
+  const s = (Date.now() - new Date(iso)) / 1000;
+  return s < 60 ? "たった今" : s < 3600 ? `${Math.floor(s / 60)}分前` : `${Math.floor(s / 3600)}時間前`;
+}
+const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : null;
+
+// ---- データ ----
+let state = null, days = {}, error = null, opened = new Set(), showAll = false;
+
+async function getJson(url, opts) {
+  const r = await fetch(url, opts);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || `読み込めませんでした(${r.status})`);
+  return d;
+}
+async function load() {
+  $("refresh").classList.add("busy");
+  try {
+    const before = state?.lastKey;
+    state = await getJson(`/api/public/challenge?${q}`, { cache: "no-store" });
+    error = null;
+    const list = state.days || [];
+    const today = list[list.length - 1];
+    // 終わった日はブラウザに取っておいてもらう。今日の分は新しい試合があったときだけ読み直す
+    await Promise.all(list.map(async (d) => {
+      if (days[d] && (d !== today || before === state.lastKey)) return;
+      try { days[d] = await getJson(`/api/public/challenge/day?${q}${q ? "&" : ""}d=${d}`, d === today ? { cache: "no-store" } : {}); }
+      catch { days[d] = days[d] || []; }
+    }));
+  } catch (e) {
+    error = e.message;
+  } finally {
+    $("refresh").classList.remove("busy");
+  }
+  render();
+  schedule();
+}
+// 次の取得(3分ごと)が終わったころに読み直す。見ていないときは読まない
+let timer = null;
+function schedule() {
+  clearTimeout(timer);
+  const next = state?.updatedAt ? new Date(state.updatedAt).getTime() + 3 * 60e3 + 40e3 - Date.now() : 60e3;
+  timer = setTimeout(() => { if (document.visibilityState === "visible") load(); else schedule(); }, Math.max(45e3, next));
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && state && Date.now() - new Date(state.updatedAt) > 4 * 60e3) load();
+});
+$("refresh").onclick = () => load();
+
+const allBattles = () => Object.keys(days).sort().flatMap((d) => days[d] || []);
+
+// ---- 部品 ----
+function slot(code, i) {
+  const [id, evo] = String(code).split(":").map(Number);
+  const c = state.cards?.[id] || [];
+  const kind = i < 3 && evo === 1 ? "evo" : i < 3 && evo === 2 ? "hero" : "";
+  const url = (kind === "evo" && c[2]) || (kind === "hero" && c[3]) || c[1] || "";
+  return `<div class="slot ${kind}">${url ? `<img src="${esc(url)}" alt="${esc(c[0] || "")}" loading="lazy">` : ""}${
+    kind ? `<span class="tag">${kind === "evo" ? "進化" : "ヒーロー"}</span>` : ""}</div>`;
+}
+const deckHtml = (d, who) => d && d.length
+  ? `<div><div class="who">${esc(who)}</div><div class="grid">${d.map(slot).join("")}</div></div>`
+  : `<div class="who">${esc(who)}: デッキ情報なし</div>`;
+
+function chart(points, label) {
+  if (points.length < 2) return `<div class="notice" style="padding:16px">試合がたまるとグラフが出ます</div>`;
+  const W = 500, H = 190, L = 40, R = 10, T = 12, B = 22;
+  const ys = points.map((p) => p.y);
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  if (hi === lo) { hi += 10; lo -= 10; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const n = points.length;
+  const x = (i) => L + (W - L - R) * (n === 1 ? 0 : i / (n - 1));
+  const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const path = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.y).toFixed(1)}`).join("");
+  const area = `${path}L${x(n - 1).toFixed(1)},${H - B}L${L},${H - B}Z`;
+  const ticks = [lo + pad, (lo + hi) / 2, hi - pad].map(Math.round);
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
+    <defs><linearGradient id="g${label.length}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd23f" stop-opacity="0.35"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></linearGradient></defs>
+    ${ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(169,192,234,0.15)"/><text class="axis" x="${L - 5}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join("")}
+    <path d="${area}" fill="url(#g${label.length})"/>
+    <path d="${path}" fill="none" stroke="#ffd23f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(n - 1)}" cy="${y(points[n - 1].y)}" r="4" fill="#ffd23f"/>
+    <text class="axis" x="${L}" y="${H - 6}">1戦目</text><text class="axis" x="${W - R}" y="${H - 6}" text-anchor="end">${n}戦目</text>
+  </svg></div>`;
+}
+
+// ---- 企画の期間とルール ----
+const START = new Date("2026-12-26T10:30:00+09:00");
+const END = new Date("2026-12-27T17:00:00+09:00");
+const BREAKS = [[new Date("2026-12-26T15:00:00+09:00"), new Date("2026-12-26T18:00:00+09:00")]];
+function phaseHtml() {
+  const now = new Date();
+  if (now < START) return `<div class="phase">開始まで <b>${esc(span(START - now))}</b></div>`;
+  if (now >= END) return `<div class="phase">企画は終了しました</div>`;
+  const br = BREAKS.find(([a, b]) => now >= a && now < b);
+  if (br) return `<div class="phase">休憩中 · <b>${esc(br[1].toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }))}</b> 再開</div>`;
+  return `<div class="phase">終了まで <b>${esc(span(END - now))}</b></div>`;
+}
+let rulesOpen = true;
+const RULES = `
+  <details class="rules" id="rules"__OPEN__>
+    <summary>ルール</summary>
+    <div class="rules-body">
+      <div class="rule-head">
+        <div class="rule-box wide"><small>目標</small><b>トロフィー0から天界到達</b></div>
+        <div class="rule-box"><small>期間</small><b>12/26(土) 10:30<br>〜 12/27(日) 17:00</b></div>
+        <div class="rule-box"><small>休憩時間</small><b>12/26 15:00〜18:00<br><span style="font-size:10.5px;color:var(--ink-dim)">移動などのため</span></b></div>
+      </div>
+      <div class="rule-sub">ルーレット</div>
+      <ul>
+        <li>ルーレットで課金額を決める</li>
+        <li>スパチャージが当たったときは、そこまでにもらったスパチャの額を課金できる</li>
+      </ul>
+      <div class="rule-sub">ルール</div>
+      <ul>
+        <li>11時から2時間ごとにルーレットを回すこと <small>(26日の17時は配信してないため無し)</small></li>
+        <li>26日15時など指定された時間は、基本のルーレットではなく特殊なルーレットを回すこと</li>
+        <li>ルーレットで得た金額は企画中ずっと持ち越せる <small>(すぐ課金しなくて良い)</small></li>
+        <li>ルーレットで得た金額は使い切る必要はない <small>(なるべく節約してね♡)</small></li>
+        <li>スパチャージは、配信中にもらったスパチャの分だけ課金できる <small>(1スパチャにつき1回までカウント)</small></li>
+      </ul>
+    </div>
+  </details>`;
+
+// ---- 画面 ----
+function render() {
+  if (error && !state) { $main.innerHTML = `<div class="notice err">${esc(error)}</div>`; return; }
+  if (!state) return;
+  const p = state.player || {};
+  const started = state.startedAt ? new Date(state.startedAt) : null;
+  const pol = p.pol && p.pol.leagueNumber ? p.pol : null;
+  const s = p.streak ?? 0;
+  const win = s > 0;
+  const stale = Date.now() - new Date(state.updatedAt) > 10 * 60e3;
+  const battles = allBattles();
+  const counted = battles.filter((b) => b.ty === "PvP" || b.ty === "pathOfLegend");
+  const hours = started ? (Date.now() - started) / 3600e3 : 0;
+
+  // 天界までの道のり: トロフィーロード → マスターI 〜 天界
+  const reached = new Set((state.leagues || []).map((l) => l.n));
+  const nowLeague = pol ? pol.leagueNumber : 0;
+  const road = `<div class="road">
+      <div class="step ${nowLeague ? "done" : "now"}"><div class="tr">🏆</div><small>トロフィー<br>ロード</small></div>
+      ${[1, 2, 3, 4, 5, 6, 7].map((n) => `<div class="step ${n === nowLeague ? "now" : reached.has(n) || n < nowLeague ? "done" : ""}">
+        <img src="${shield(n)}" alt=""><small>${esc(LEAGUE_NAMES[n])}</small></div>`).join("")}
+    </div>
+    <div class="road-foot">${pol
+      ? `いま <span>${esc(LEAGUE_NAMES[pol.leagueNumber])}</span>${pol.leagueNumber === 7 ? ` レート <span>${esc(pol.trophies)}</span>` : ""}`
+      : `いま <span>${esc(p.trophies ?? "-")}</span> トロフィー · ${esc(p.arena || "")}`}</div>`;
+
+  // グラフ: トロフィー戦はトロフィー、ランクマはレート(リーグが上がると数字が変わるので別に出す)
+  const trophyPts = battles.filter((b) => b.ty === "PvP" && b.st != null).map((b) => ({ y: b.st + (b.ch || 0) }));
+  const rankedPts = battles.filter((b) => b.ty === "pathOfLegend" && b.st != null).map((b) => ({ y: b.st + (b.ch || 0) }));
+
+  // 到達の記録
+  // 記録を始めた時にもういたアリーナは、到達時刻がわからないのでそう書く
+  const since = (iso) => !started ? "" : new Date(iso) - started < 1000 ? "記録開始時" : `開始から ${span(new Date(iso) - started)}`;
+  const miles = [
+    ...(state.arenas || []).map((a) => ({ at: a.at, html: `<span class="ico">🏟️</span><b>${esc(a.name)}</b><small>${esc(fmtTime(new Date(a.at)))}<br>${esc(since(a.at))}</small>` })),
+    ...(state.leagues || []).map((l) => ({ at: l.at, html: `<img src="${shield(l.n)}" alt=""><b>${esc(LEAGUE_NAMES[l.n] || "リーグ" + l.n)} 到達</b><small>${esc(fmtTime(new Date(l.at)))}<br>${esc(since(l.at))}</small>` })),
+  ].sort((a, b) => (a.at < b.at ? 1 : -1));
+
+  // 対戦(新しい順)
+  const list = (battles.length ? battles : state.recent || []).slice().reverse();
+  const shown = showAll ? list : list.slice(0, 20);
+  const bouts = shown.map((b) => {
+    const cls = b.r === "w" ? "win" : b.r === "l" ? "lose" : "draw";
+    const key = b.t;
+    const open = opened.has(key);
+    const ch = b.ch != null ? `<small class="${b.ch >= 0 ? "up" : "down"}">${b.ch >= 0 ? "+" : ""}${b.ch}</small>` : "";
+    const sTxt = b.s > 0 ? `${b.s}連勝` : b.s < 0 ? `${-b.s}連敗` : "";
+    const mode = b.ty === "pathOfLegend" ? `ランクマ ${LEAGUE_NAMES[b.lg] || ""}` : b.ty === "PvP" ? "トロフィー戦" : (b.md || b.ty);
+    return `<div class="bout ${cls}">
+      <button class="bout-face" data-open="${esc(key)}">
+        <span class="verdict">${b.r === "w" ? "勝ち" : b.r === "l" ? "負け" : "引分"}${sTxt ? `<small>${esc(sTxt)}</small>` : ""}</span>
+        <span class="bout-body"><span class="bout-vs">vs ${esc(b.on || "?")}</span>
+          <span class="bout-meta">${esc(fmtTime(parseTime(b.t)))} · ${esc(mode)}${b.ost != null ? ` · 相手 ${esc(b.ost)}` : ""}</span></span>
+        <span class="score">${b.mc}-${b.oc}${ch}</span>
+      </button>
+      ${open ? `<div class="decks">${deckHtml(b.d, (state.name || "") + " のデッキ")}${deckHtml(b.od, (b.on || "相手") + " のデッキ")}</div>` : ""}
+    </div>`;
+  }).join("");
+
+  $main.innerHTML = `
+    <section class="feature">
+      <div class="feature-kicker">SUPAKEN PROJECT</div>
+      <h1 class="feature-title">0から天界チャレンジ</h1>
+      <div class="feature-who">${esc(state.name || "")}<small>#${esc(state.tag)}</small></div>
+      ${phaseHtml()}
+      <div class="live${stale ? " stale" : ""}"><i></i>${stale ? "更新が止まっています · " : "3分ごとに自動更新 · "}最終取得 ${esc(ago(state.updatedAt))}</div>
+    </section>
+    ${RULES.replace("__OPEN__", rulesOpen ? " open" : "")}
+
+    <section class="streak${s < 0 ? " lose" : ""}">
+      <div class="streak-label">${win ? "いまの連勝" : s < 0 ? "いまの連敗" : "いまの連勝"}</div>
+      <div class="streak-num">${Math.abs(s)}<u>${s < 0 ? "連敗" : "連勝"}</u></div>
+      <div class="streak-sub"><b>${esc(p.wins ?? 0)}勝</b> <em>${esc(p.losses ?? 0)}敗</em> · 勝率 ${esc(pct(p.wins || 0, (p.wins || 0) + (p.losses || 0)) ?? "-")}%</div>
+    </section>
+
+    <div class="tiles">
+      <div class="tile gold"><b>${esc(state.maxWin ?? 0)}<u>連勝</u></b><small>最高連勝</small></div>
+      <div class="tile"><b>${esc(state.maxLose ?? 0)}<u>連敗</u></b><small>最高連敗</small></div>
+      <div class="tile"><b>${esc(pct(p.threeCrownWins || 0, p.wins || 0) ?? "-")}<u>%</u></b><small>3冠率</small></div>
+      <div class="tile"><b>${esc(p.battleCount ?? 0)}<u>戦</u></b><small>試合数</small></div>
+      <div class="tile"><b>${esc(p.trophies ?? "-")}</b><small>トロフィー</small></div>
+      <div class="tile"><b>${esc(p.bestTrophies ?? "-")}</b><small>最高トロフィー</small></div>
+      <div class="tile"><b>${hours > 0.05 && counted.length ? esc((counted.length / hours).toFixed(1)) : "-"}<u>戦/時</u></b><small>ペース</small></div>
+      <div class="tile"><b style="font-size:14px">${started ? esc(span(Date.now() - started)) : "-"}</b><small>記録開始から</small></div>
+    </div>
+
+    <div class="sect"><span class="sect-title">天界までの道のり</span></div>
+    <div class="panel">${road}</div>
+
+    <div class="sect"><span class="sect-title">トロフィーの推移</span><span class="sect-note">記録を始めてからの${trophyPts.length}戦</span></div>
+    <div class="panel">${chart(trophyPts, "トロフィー")}</div>
+    ${rankedPts.length ? `<div class="sect"><span class="sect-title">ランクマのレート</span><span class="sect-note">${rankedPts.length}戦</span></div>
+      <div class="panel">${chart(rankedPts, "ランクマのレート")}</div>` : ""}
+
+    ${miles.length ? `<div class="sect"><span class="sect-title">到達の記録</span><span class="sect-note">初めて着いた時刻</span></div>
+      <div class="panel">${miles.map((m) => `<div class="mile">${m.html}</div>`).join("")}</div>` : ""}
+
+    <div class="sect"><span class="sect-title">対戦</span><span class="sect-note">タップでデッキ · 全${list.length}戦</span></div>
+    ${bouts || `<div class="notice">まだ対戦がありません</div>`}
+    ${!showAll && list.length > 20 ? `<button class="cr-btn more" id="more">全部の試合を見る</button>` : ""}
+
+    <p class="fine" style="margin-top:18px">記録は ${esc(started ? fmtTime(started) : "")} からです(それより前の試合は対戦ログに残っていないので、
+      連勝・勝敗・3冠率はクラロワのプロフィールの数字です)。連勝はトロフィー戦とランクマで数えています。</p>`;
+
+  $main.querySelectorAll("[data-open]").forEach((el) => {
+    el.onclick = () => { const k = el.dataset.open; opened.has(k) ? opened.delete(k) : opened.add(k); render(); };
+  });
+  const $rules = $("rules");
+  if ($rules) $rules.ontoggle = () => { rulesOpen = $rules.open; };
+  const $more = $("more");
+  if ($more) $more.onclick = () => { showAll = true; render(); };
+}
+
+load();
+</script>
+</body>
+</html>
