@@ -25,6 +25,7 @@
 //   ADMIN_DISCORD_IDS … 管理人の Discord ユーザーID(カンマ区切り)
 //   CR_API_TOKEN … クラロワAPI(登録するタグが本当にあるか確かめる)
 
+import { handleChallenge, runChallenge } from "./challenge.js";
 import { handleApp, currentAppUser } from "./app.js";
 
 const SESSION_DAYS = 30;          // メンバーシップをやめた人が残り続けないよう、ひと月で入り直し
@@ -647,6 +648,11 @@ async function data(env, url) {
 }
 
 export default {
+  // 3分ごと(wrangler.toml の [triggers])。企画アカウントの対戦を取る
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runChallenge(env));
+  },
+
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const p = url.pathname;
@@ -662,6 +668,9 @@ export default {
       if (p === "/api/discord/callback") return await discordCallback(request, env);
       if (p === "/api/logout" && post) return await logout(request, env);
       if (p === "/api/public/player") return await publicPlayer(url, env, ctx);
+      // 企画の「0から天界チャレンジ」(誰でも見られる)
+      const chRes = await handleChallenge(url, env);
+      if (chRes) return chRes;
       // グループランキング(Google でログイン)
       const appRes = await handleApp(request, env, url);
       if (appRes) return appRes;
