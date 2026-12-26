@@ -648,7 +648,7 @@ async function data(env, url) {
 }
 
 export default {
-  // 3分ごと(wrangler.toml の [triggers])。企画アカウントの対戦を取る
+  // 1分ごと(wrangler.toml の [triggers])。企画アカウントの対戦を取る
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runChallenge(env));
   },

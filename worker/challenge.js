@@ -1,6 +1,6 @@
 // 企画用の「0から天界チャレンジ」ページのデータ。
 //
-// 決めたアカウント(wrangler.toml の CHALLENGE_TAGS)だけ、3分ごと(cron)にクラロワAPIから
+// 決めたアカウント(wrangler.toml の CHALLENGE_TAGS)だけ、1分ごと(cron)にクラロワAPIから
 // プロフィールと対戦ログを取ってきて R2 に貯める。対戦ログは直近30試合しか返らないので、
 // 1〜2分に1試合のペースでも取りこぼさないように短い間隔で取る。
 //
@@ -206,7 +206,7 @@ const jsonRes = (body, status = 200) => new Response(JSON.stringify(body), {
 });
 
 // /api/public/challenge(/day)
-// 3分ごとの cron が動いていないとき(設定前など)の保険。見られたときにデータが古ければ取り直す
+// 1分ごとの cron が動いていないとき(設定前など)の保険。見られたときにデータが古ければ取り直す
 const REFRESH_AFTER_MS = 150e3;
 let refreshing = 0;
 

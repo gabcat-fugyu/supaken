@@ -31,12 +31,12 @@ DISCORD_GUILD_ID = "1418622264542236697"
 DISCORD_MEMBER_ROLE_ID = "1525382489558745209"
 # グループランキング(Google ログイン)の管理人の利用者ID(カンマ区切り)。ユニーク称号を付けられる
 ADMIN_APP_IDS = "01f930a58d537f0a"
-# 企画「0から天界チャレンジ」で3分ごとに取るアカウント(カンマ区切り。最初のものが /challenge/ に出る)
+# 企画「0から天界チャレンジ」で1分ごとに取るアカウント(カンマ区切り。最初のものが /challenge/ に出る)
 CHALLENGE_TAGS = "20VY92CUU8"
 
-# 3分ごとに企画アカウントの対戦を取る(worker/challenge.js)
+# 1分ごとに企画アカウントの対戦を取る(worker/challenge.js)
 [triggers]
-crons = ["*/3 * * * *"]
+crons = ["* * * * *"]
 
 [[routes]]
 pattern = "supaken.com"

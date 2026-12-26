@@ -144,7 +144,7 @@
 </div>
 <button id="refresh" class="refresh" aria-label="更新">⟳</button>
 <script>
-// 企画「0から天界チャレンジ」。3分ごとに取っている対戦(/api/public/challenge)を出す
+// 企画「0から天界チャレンジ」。1分ごとに取っている対戦(/api/public/challenge)を出す
 const $ = (id) => document.getElementById(id);
 const $main = $("main");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -207,15 +207,16 @@ async function load() {
   render();
   schedule();
 }
-// 次の取得(3分ごと)が終わったころに読み直す。見ていないときは読まない
+// 2分おきに読み直す(取得は1分ごと。サイトの回数の上限を考えて、画面の更新は少し間をあける)。
+// 見ていないときは読まない
+const RELOAD_MS = 2 * 60e3;
 let timer = null;
 function schedule() {
   clearTimeout(timer);
-  const next = state?.updatedAt ? new Date(state.updatedAt).getTime() + 3 * 60e3 + 40e3 - Date.now() : 60e3;
-  timer = setTimeout(() => { if (document.visibilityState === "visible") load(); else schedule(); }, Math.max(45e3, next));
+  timer = setTimeout(() => { if (document.visibilityState === "visible") load(); else schedule(); }, RELOAD_MS);
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state && Date.now() - new Date(state.updatedAt) > 4 * 60e3) load();
+  if (document.visibilityState === "visible" && state && Date.now() - new Date(state.updatedAt) > RELOAD_MS + 30e3) load();
 });
 $("refresh").onclick = () => load();
 
@@ -305,7 +306,7 @@ function render() {
   const pol = p.pol && p.pol.leagueNumber ? p.pol : null;
   const s = p.streak ?? 0;
   const win = s > 0;
-  const stale = Date.now() - new Date(state.updatedAt) > 10 * 60e3;
+  const stale = Date.now() - new Date(state.updatedAt) > 6 * 60e3;
   const battles = allBattles();
   const counted = battles.filter((b) => b.ty === "PvP" || b.ty === "pathOfLegend");
   // ペースはチャレンジ開始(10:50)からの全試合で(新しいアカウントなので試合数 = 企画の試合数)
@@ -364,7 +365,7 @@ function render() {
       <h1 class="feature-title">0から天界チャレンジ</h1>
       <div class="feature-who">${esc(state.name || "")}<small>#${esc(state.tag)}</small></div>
       ${phaseHtml()}
-      <div class="live${stale ? " stale" : ""}"><i></i>${stale ? "更新が止まっています · " : "3分ごとに自動更新 · "}最終取得 ${esc(ago(state.updatedAt))}</div>
+      <div class="live${stale ? " stale" : ""}"><i></i>${stale ? "更新が止まっています · " : "自動更新中 · "}最終取得 ${esc(ago(state.updatedAt))}</div>
     </section>
     ${RULES.replace("__OPEN__", rulesOpen ? " open" : "")}
 
