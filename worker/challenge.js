@@ -185,7 +185,10 @@ async function collectOne(env, tag) {
   state.player = {
     trophies: p.trophies, bestTrophies: p.bestTrophies, arena: p.arena ? p.arena.name : null,
     wins: p.wins, losses: p.losses, battleCount: p.battleCount, threeCrownWins: p.threeCrownWins,
-    streak: profileStreak, kingTowerLevel: p.kingTowerLevel, expLevel: p.expLevel,
+    // いまの連勝はこちらで数えたもの(トロフィー戦+ランクマ)。プロフィールの連勝はトロフィー戦だけで、
+    // ランクマに移ると止まったままになるので、ladderStreak として別に持つ
+    streak: state.lastStreak ?? profileStreak, ladderStreak: profileStreak,
+    kingTowerLevel: p.kingTowerLevel, expLevel: p.expLevel,
     clan: p.clan ? p.clan.name : null,
     pol: pol && state.rankedOpen ? { leagueNumber: pol.leagueNumber, trophies: pol.trophies, rank: pol.rank ?? null } : null,
     deck: deckIds(p.currentDeck, cards), tower: (p.currentDeckSupportCards || [])[0]?.id ?? null,

@@ -328,7 +328,8 @@ function render() {
   // プロフィールのリーグは、ランクマ解放(トロフィー13500)前でも「1」になっているので、解放されているときだけ使う
   const rankedOpen = state.rankedOpen || (p.bestTrophies || 0) >= TROPHY_GOAL;
   const pol = rankedOpen && p.pol && p.pol.leagueNumber ? p.pol : null;
-  const s = p.streak ?? 0;
+  // いまの連勝は、こちらで試合を数えたもの(トロフィー戦+ランクマ)。プロフィールの連勝はトロフィー戦だけなので使わない
+  const s = state.lastStreak ?? p.streak ?? 0;
   const win = s > 0;
   const stale = Date.now() - new Date(state.updatedAt) > 6 * 60e3;
   const battles = allBattles();
@@ -428,7 +429,7 @@ function render() {
     ${!showAll && list.length > 20 ? `<button class="cr-btn more" id="more">全部の試合を見る</button>` : ""}
 
     <p class="fine" style="margin-top:18px">記録は ${esc(started ? fmtTime(started) : "")} からです(それより前の試合は対戦ログに残っていないので、
-      連勝・勝敗・3冠率はクラロワのプロフィールの数字です)。連勝はトロフィー戦とランクマで数えています。</p>`;
+      勝敗・3冠率はクラロワのプロフィールの数字です)。連勝はトロフィー戦とランクマを続けて数えています。</p>`;
 
   $main.querySelectorAll("[data-open]").forEach((el) => {
     el.onclick = () => { const k = el.dataset.open; opened.has(k) ? opened.delete(k) : opened.add(k); render(); };
