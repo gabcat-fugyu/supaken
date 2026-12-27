@@ -200,6 +200,7 @@ async function collectOne(env, tag) {
 
 // cron から呼ぶ
 export async function runChallenge(env) {
+  if (env.CHALLENGE_DONE === "1") return;   // 企画は終わった。もう取らない
   for (const tag of challengeTags(env)) {
     try {
       const n = await collectOne(env, tag);
@@ -228,7 +229,7 @@ export async function handleChallenge(url, env, ctx) {
   if (p === "/api/public/challenge") {
     const obj = await env.DATA.get(prefix(tag) + "state.json");
     const age = obj ? Date.now() - new Date(obj.customMetadata?.updatedAt || obj.uploaded).getTime() : Infinity;
-    if (age > REFRESH_AFTER_MS && Date.now() - refreshing > 60e3 && env.CR_API_TOKEN) {
+    if (env.CHALLENGE_DONE !== "1" && age > REFRESH_AFTER_MS && Date.now() - refreshing > 60e3 && env.CR_API_TOKEN) {
       refreshing = Date.now();
       const job = collectOne(env, tag).catch((e) => console.log(`challenge ${tag}: ${e && e.message || e}`));
       if (!obj) { await job; return handleChallenge(url, env, ctx); }

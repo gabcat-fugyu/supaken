@@ -34,9 +34,12 @@ ADMIN_APP_IDS = "01f930a58d537f0a"
 # 企画「0から天界チャレンジ」で1分ごとに取るアカウント(カンマ区切り。最初のものが /challenge/ に出る)
 CHALLENGE_TAGS = "20VY92CUU8"
 
-# 1分ごとに企画アカウントの対戦を取る(worker/challenge.js)
+# 企画が終わったら "1" にする。取得を止めて、貯めた記録だけを出す
+CHALLENGE_DONE = "1"
+
+# 企画アカウントの対戦を取る(worker/challenge.js)。企画中は ["* * * * *"](1分ごと)。いまは止めてある
 [triggers]
-crons = ["* * * * *"]
+crons = []
 
 [[routes]]
 pattern = "supaken.com"
