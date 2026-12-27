@@ -4,7 +4,7 @@ from collect import api_get
 def note(title, lines):
     msg = "%0A".join(str(s).replace("%", "%25").replace("\r", "").replace("\n", " ") for s in lines)
     print(f"::notice title={title}::{msg}")
-d = json.load(urllib.request.urlopen("https://supaken.com/api/public/challenge"))
+d = json.load(urllib.request.urlopen(urllib.request.Request("https://supaken.com/api/public/challenge", headers={"User-Agent": "Mozilla/5.0 supaken-probe"})))
 p = d.get("player") or {}
 note("state", [f"player.streak={p.get('streak')} wins={p.get('wins')} losses={p.get('losses')} trophies={p.get('trophies')} best={p.get('bestTrophies')} pol={p.get('pol')}",
                f"maxWin={d.get('maxWin')} maxLose={d.get('maxLose')} lastStreak={d.get('lastStreak')} counted={d.get('counted')} rankedOpen={d.get('rankedOpen')} updated={d.get('updatedAt')} days={d.get('days')}"])
