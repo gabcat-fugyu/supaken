@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#07173a">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/base.css">
+<title>フォントのお試し | スパ研便利ツール</title>
+<style>
+  .note { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; font-size: 11.5px; font-weight: 800; text-align: center;
+    color: #3d2600; background: linear-gradient(180deg, var(--gold-lite), var(--gold)); }
+  .pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+  .pick button { padding: 10px 4px 9px; border-radius: 12px; font: inherit; font-size: 12px; font-weight: 800; color: var(--ink); cursor: pointer;
+    background: rgba(20,55,125,0.75); border: 2px solid rgba(96,150,235,0.45); border-bottom-width: 4px; line-height: 1.35; }
+  .pick button small { display: block; font-size: 9.5px; color: var(--ink-dim); }
+  .pick button.on { color: #3d2600; background: linear-gradient(180deg, var(--gold-lite), var(--gold)); border-color: var(--gold-deep); }
+  .pick button.on small { color: #6b4a00; }
+  .sample { padding: 14px; border-radius: 16px; background: rgba(20,55,125,0.6); border: 1px solid rgba(96,150,235,0.4); }
+  .s-title { margin: 0; text-align: center; font-family: 'Mochiy Pop One', sans-serif; font-weight: 400; font-size: 26px; line-height: 1.3;
+    background: linear-gradient(180deg, #fffbe6, var(--gold-lite) 35%, var(--gold) 60%, var(--gold-deep));
+    -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 rgba(4,12,32,0.7)); }
+  .s-sub { text-align: center; font-size: 12px; font-weight: 800; color: var(--ink-dim); margin-top: 4px; }
+  .s-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(6,16,40,0.45); }
+  .s-rank { font-family: 'Mochiy Pop One', sans-serif; font-size: 20px; color: var(--gold); width: 28px; text-align: center; }
+  .s-name { flex: 1; min-width: 0; }
+  .s-name b { display: block; font-size: 14px; font-weight: 800; }
+  .s-name small { font-size: 11px; color: var(--ink-dim); }
+  .s-num { font-family: 'Mochiy Pop One', sans-serif; font-size: 20px; text-align: right; }
+  .s-num small { display: block; font-family: 'M PLUS Rounded 1c', sans-serif; font-size: 10px; font-weight: 800; color: var(--ink-dim); }
+  .s-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+  .s-tile { text-align: center; padding: 9px 4px; border-radius: 12px; background: rgba(6,16,40,0.45); }
+  .s-tile b { display: block; font-family: 'Mochiy Pop One', sans-serif; font-weight: 400; font-size: 20px; }
+  .s-tile small { font-size: 10px; color: var(--ink-dim); }
+  .s-text { margin: 12px 2px 0; font-size: 12.5px; line-height: 1.8; }
+  .s-btns { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+  .links { display: grid; gap: 6px; margin-top: 16px; }
+  .links a { display: block; padding: 11px 14px; border-radius: 12px; text-decoration: none; color: var(--ink); font-weight: 800; font-size: 13px;
+    background: rgba(20,55,125,0.75); border: 1px solid rgba(96,150,235,0.45); }
+  .links a::after { content: " ›"; color: var(--ink-dim); }
+  .sect { margin: 18px 2px 8px; font-family: 'Mochiy Pop One', sans-serif; font-size: 15px; }
+</style>
+<script src="/font.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead">
+    <span class="crest">フォントのお試し</span>
+    <a class="cr-btn" href="/">← トップ</a>
+  </div>
+  <p class="note">お試し中(まだ公開していません)。選んだフォントは、この端末だけで切り替わります</p>
+
+  <div class="pick" id="pick">
+    <button data-mode="">いつもの<small>今のフォント</small></button>
+    <button data-mode="cr">クラロワ風<small>見出しと数字だけ</small></button>
+    <button data-mode="cr-all">クラロワ風<small>本文も全部</small></button>
+  </div>
+
+  <div class="sample">
+    <h1 class="s-title">使い手ランキング</h1>
+    <div class="s-sub">日本TOP1000 · スパーキー</div>
+    <div class="s-row">
+      <span class="s-rank">1</span>
+      <span class="s-name"><b>しゅび@スパ研</b><small>天界 · 0から天界チャレンジ</small></span>
+      <span class="s-num">1896<small>レート</small></span>
+    </div>
+    <div class="s-row">
+      <span class="s-rank">2</span>
+      <span class="s-name"><b>Supaken Player</b><small>神々の挑戦III</small></span>
+      <span class="s-num">13500<small>トロフィー</small></span>
+    </div>
+    <div class="s-tiles">
+      <div class="s-tile"><b>236</b><small>最高連勝</small></div>
+      <div class="s-tile"><b>96.4%</b><small>勝率</small></div>
+      <div class="s-tile"><b>560</b><small>試合数</small></div>
+    </div>
+    <p class="s-text">ルーレットで課金額を決める。スパチャージが当たったときは、そこまでにもらったスパチャの額を課金できる。ABCabc 0123456789</p>
+    <div class="s-btns"><span class="cr-btn">デッキをコピー</span><span class="cr-btn">全部の試合を見る</span></div>
+  </div>
+
+  <div class="sect">ほかのページでも見てみる</div>
+  <div class="links">
+    <a href="/">トップ</a>
+    <a href="/ranking/">使い手ランキング</a>
+    <a href="/decks/">天界デッキランキング</a>
+    <a href="/zero/">0から天界チャレンジ</a>
+  </div>
+  <p class="fine">クラロワ風フォント: 日本語 Dela Gothic One / 英数字 Lilita One(どちらも SIL Open Font License)。<br>
+    This material is unofficial and is not endorsed by Supercell.</p>
+</div>
+<script>
+  const now = (() => { try { return localStorage.getItem("supaken.font") || ""; } catch { return ""; } })();
+  document.querySelectorAll("#pick [data-mode]").forEach((b) => {
+    if (b.dataset.mode === now) b.classList.add("on");
+    b.onclick = () => {
+      try { b.dataset.mode ? localStorage.setItem("supaken.font", b.dataset.mode) : localStorage.removeItem("supaken.font"); } catch {}
+      location.reload();
+    };
+  });
+</script>
+</body>
+</html>
